@@ -1,0 +1,266 @@
+{
+  "name": "ArcVault AI Triage Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "efbf5181-4e92-4aa5-a3a1-8c0804cb7a3e",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1152,
+        96
+      ],
+      "id": "dcaa4abe-115b-47f0-9554-a0e65623a16b",
+      "name": "Webhook",
+      "webhookId": "efbf5181-4e92-4aa5-a3a1-8c0804cb7a3e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fa4719c9-33f4-42da-bdde-076ad7ed3e71",
+              "name": "raw_message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "5ff58e14-dea2-4459-8be1-19d1d4801a74",
+              "name": "source",
+              "value": "={{ $json.body.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -928,
+        96
+      ],
+      "id": "e3a6a3d5-bddb-4c18-9e98-19f6ef7a6038",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-8b-instant\",\n  \"temperature\": 0.1,\n  \"max_tokens\": 500,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are an intelligent triage assistant for ArcVault, a B2B software company.\\n\\nA customer has sent the following message. Analyze it and return a structured JSON object.\\n\\nMESSAGE:\\n{{ $json.raw_message }}\\n\\nSOURCE:\\n{{ $json.source }}\\n\\nInstructions:\\n1. Classify into ONE category: Bug Report, Feature Request, Billing Issue, Technical Question, or Incident/Outage\\n2. Assign Priority: High, Medium, or Low\\n3. Give a Confidence Score (0-100)\\n4. Extract: core_issue (one sentence), identifiers: extract any account IDs, invoice numbers, error codes, or usernames mentioned - return empty array if none, urgency_signal (short phrase)\\n5. Write human_summary: 2-3 sentences for the receiving team\\n6. Set routing_destination: Engineering (Bug Report or Incident/Outage), Billing (Billing Issue), Product (Feature Request), IT/Security (Technical Question)\\n\\nReturn ONLY this JSON, no extra text:\\n{\\n  \\\"category\\\": \\\"\\\",\\n  \\\"priority\\\": \\\"\\\",\\n  \\\"confidence_score\\\": 0,\\n  \\\"core_issue\\\": \\\"\\\",\\n  \\\"identifiers\\\": [],\\n  \\\"urgency_signal\\\": \\\"\\\",\\n  \\\"routing_destination\\\": \\\"\\\",\\n  \\\"human_summary\\\": \\\"\\\"\\n}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -704,
+        96
+      ],
+      "id": "2b649001-ddca-4b56-8510-c728c4a52457",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "o4nCAyQGaIfHcUhP",
+          "name": "Groq API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Step 1: Grab the AI's raw response text\nconst aiResponse = $input.item.json.choices[0].message.content;\n\n// Step 2: Clean it up\nconst cleaned = aiResponse\n  .replace(/```json\\n?/g, '')\n  .replace(/```\\n?/g, '')\n  .trim();\n\n// Step 3: Convert the text into a proper JavaScript object\nconst parsed = JSON.parse(cleaned);\n\n// Step 4: Get raw message from all possible locations\nconst rawMessage = \n  $input.item.json.raw_message ||\n  $('Edit Fields').item.json.raw_message || \n  '';\nconsole.log('rawMessage found:', rawMessage);\n\nconst confidence = parsed.confidence_score || 0;\n\nconst escalationKeywords = ['outage', 'down for all users', 'multiple users affected', 'billing error', 'invoice', 'charge', 'contract rate', 'overcharged', 'wrong charge'];\nconst hasKeyword = escalationKeywords.some(keyword => \n  rawMessage.toLowerCase().includes(keyword)\n);\n\n// Handle both 0.85 and 85 formats\nconst normalizedConfidence = confidence > 1 ? confidence : confidence * 100;\nconst lowConfidence = normalizedConfidence < 70;\nconst escalation_flag = hasKeyword || lowConfidence;\n\n// Step 5: Return everything together\nreturn {\n  json: {\n    category: parsed.category,\n    priority: parsed.priority,\n    confidence_score: parsed.confidence_score,\n    core_issue: parsed.core_issue,\n    identifiers: parsed.identifiers.join(', '),\n    urgency_signal: parsed.urgency_signal,\n    routing_destination: parsed.routing_destination,\n    escalation_flag: escalation_flag,\n    human_summary: parsed.human_summary,\n    processed_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        96
+      ],
+      "id": "32c8f45a-a203-46d6-82d6-dfba74bdae72",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.escalation_flag }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "da191b7c-7b81-4bc5-b29d-3df163824a02"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Escalation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "13f41d3a-9ac7-46f2-b556-b87ae38bc3a5",
+                    "leftValue": "={{ $json.escalation_flag }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Normal"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -272,
+        96
+      ],
+      "id": "d2b0ba08-9392-414d-b9be-66e1391dd349",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/3b001910-80a5-4ae9-8a30-c4fa062c5983",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "45f409e6-4d4c-4b57-a5c3-008953fa5e55",
+      "name": "Escalation Queue → Webhook.site"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/ccbac63f-cf08-4c20-a7b9-ce3f173a492a",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        160
+      ],
+      "id": "2f7ab6d4-93e8-4962-867b-6aafae2fdf91",
+      "name": "Normal Queue → Webhook.site"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Escalation Queue → Webhook.site",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal Queue → Webhook.site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0adabda3-2f58-4b46-97fe-4e3dc25845bd",
+  "meta": {
+    "instanceId": "ea10fa9085e47162497feabc1b41638efec5bc44097e20e4c500ff04a6faba0b"
+  },
+  "id": "JeoqncX2e85nVfw5",
+  "tags": []
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "category": "Bug Report",
+    "priority": "High",
+    "confidence_score": 80,
+    "core_issue": "User jsmith is experiencing a 403 error after the update last Tuesday.",
+    "identifiers": "arcvault.io/user/jsmith",
+    "urgency_signal": "Critical login issue",
+    "routing_destination": "Engineering",
+    "escalation_flag": false,
+    "human_summary": "User jsmith is experiencing a 403 error after the update last Tuesday. This issue is preventing them from logging in. Please investigate and resolve ASAP.",
+    "processed_at": "2026-05-06T13:01:23.023Z"
+  },
+  {
+    "category": "Feature Request",
+    "priority": "High",
+    "confidence_score": 90,
+    "core_issue": "The customer is requesting a bulk export feature for audit logs to improve compliance efficiency.",
+    "identifiers": "",
+    "urgency_signal": "compliance-heavy org",
+    "routing_destination": "Product",
+    "escalation_flag": false,
+    "human_summary": "The customer needs a bulk export feature for audit logs to save time on compliance tasks, which would be a significant efficiency boost for their organization.",
+    "processed_at": "2026-05-06T13:02:20.091Z"
+  },
+  {
+    "category": "Technical Question",
+    "priority": "Medium",
+    "confidence_score": 80,
+    "core_issue": "The customer is evaluating switching their auth provider and wants to set up SSO with Okta.",
+    "identifiers": "",
+    "urgency_signal": "Auth provider evaluation",
+    "routing_destination": "IT/Security",
+    "escalation_flag": false,
+    "human_summary": "The customer is evaluating switching their auth provider and wants to set up SSO with Okta. They are looking for a solution to integrate Okta with our system. Please assist them with this technical inquiry.",
+    "processed_at": "2026-05-06T13:03:55.933Z"
+  },
+  {
+    "category": "Billing Issue",
+    "priority": "High",
+    "confidence_score": 90,
+    "core_issue": "Invoice #8821 shows an incorrect charge of $1,240 instead of the contract rate of $980/month.",
+    "identifiers": "Invoice #8821",
+    "urgency_signal": "Overcharge detected",
+    "routing_destination": "Billing",
+    "escalation_flag": true,
+    "human_summary": "Customer is disputing an overcharge on their invoice #8821, which shows a charge of $1,240 instead of the contract rate of $980/month. Please investigate and resolve this issue promptly.",
+    "processed_at": "2026-05-06T13:42:54.454Z"
+  },
+  {
+    "category": "Incident/Outage",
+    "priority": "High",
+    "confidence_score": 80,
+    "core_issue": "The dashboard stopped loading for multiple users around 2pm EST.",
+    "identifiers": "",
+    "urgency_signal": "Multiple users affected",
+    "routing_destination": "Engineering",
+    "escalation_flag": true,
+    "human_summary": "The dashboard is not loading for multiple users, starting around 2pm EST. This is affecting multiple users. Please investigate ASAP.",
+    "processed_at": "2026-05-06T13:43:02.991Z"
+  }
+]
