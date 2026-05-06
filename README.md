@@ -8,21 +8,16 @@ The project is organized to support a modular, scalable AI workflow:
 
 ```text
 ArcVault/
-├── workflows/                  # Workflow orchestration files
-│   └── triage_workflow.json    # n8n workflow export
-├── prompts/                    # LLM prompt templates and documentation
-│   ├── classification.txt      # Prompt for category and priority assignment
-│   ├── enrichment.txt          # Prompt for entity extraction and urgency
-│   └── summary.txt             # Prompt for human-readable summaries
 ├── data/                       # Sample data and output records
-│   ├── sample_inputs.json      # The 5 synthetic test cases
-│   └── processed_outputs.json  # Final structured JSON results
+│   ├── sample_inputs.json      # The 5 synthetic test cases with PowerShell commands
+│   ├── processed_outputs.json  # Final structured JSON results
+│   └── processed_outputs.csv   # CSV version for easy Google Sheets import
 ├── testing/                    # Testing utilities
-│   └── test_commands.ps1       # PowerShell commands for testing
-├── docs/                       # Technical documentation
-│   ├── architecture.md         # System design and routing logic
-│   └── prompt_engineering.md   # Trade-offs and prompt analysis
+│   └── test_commands.ps1       # Robust PowerShell script for automated testing
+├── workflows/                  # Workflow orchestration files
+│   └── arcvault_workflow.json  # n8n workflow export
 ├── .env.example                # Environment variables template (API keys)
+├── .gitignore                  # Git ignore file
 └── README.md                   # Project overview and setup instructions
 ```
 
@@ -48,17 +43,19 @@ ArcVault/
 2.  **Documentation:** Finalize the architecture write-up and prompt documentation as per Valsoft requirements.
 
 ## Testing the Workflow
-To test the workflow, you can use the PowerShell commands provided in `data/sample_inputs.json`. 
+To test the workflow, you can use the robust PowerShell script provided in `testing/test_commands.ps1`.
 
-1.  Copy the `powershell_command` for any test case.
-2.  Replace `YOUR_WEBHOOK_URL` with your actual n8n webhook URL. For normal queue, use `https://webhook.site/ccbac63f-cf08-4c20-a7b9-ce3f173a492a`. For escalation queue, use `https://webhook.site/3b001910-80a5-4ae9-8a30-c4fa062c5983`.L.
-3.  Run the command in your PowerShell terminal.
+1.  Open `testing/test_commands.ps1` and replace `YOUR_WEBHOOK_URL` with your actual n8n **Production Webhook URL**.
+2.  Ensure your n8n workflow is **Activated** (toggled to "On").
+3.  Drag and drop the `test_commands.ps1` file into your PowerShell terminal and press **Enter**.
 4.  Verify the output in your `webhook.site` or the configured destination.
+
+*Note: For manual testing, individual commands are also available in `data/sample_inputs.json`.*
 
 ## Key Features
 *   **Agentic Intelligence:** Uses LLMs to make decisions on routing and priority.
 *   **Automated Escalation:** Built-in safety nets for ambiguous or high-risk requests.
-*   **Structured Data:** Converts messy text into machine-readable JSON for CRM/ERP integration.
+*   **Structured Data:** Converts messy text into machine-readable JSON and CSV for CRM/ERP integration.
 *   **Scalable Design:** Easily extensible to new categories or communication channels.
 
 ## References
